@@ -9,9 +9,6 @@ import psycopg2
 MIGRATION = Path(__file__).resolve().parents[1] / "supabase/migrations/20261124_full_mvp.sql"
 
 
-COLUMN_RENAME = MIGRATION.with_name("20261201_colunas_agenda_triagem.sql")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--demo", action="store_true", required=True, help="Autoriza inserir os perfis fictícios.")
@@ -24,7 +21,6 @@ def main():
         with conn.cursor() as cur:
             conn.autocommit = True
             cur.execute("set eclipsi.seed_demo = 'on'")
-            cur.execute(COLUMN_RENAME.read_text(encoding="utf-8"))
             cur.execute(MIGRATION.read_text(encoding="utf-8"))
     finally:
         conn.close()

@@ -8,14 +8,14 @@ alter table public.users
 
 create table if not exists public.disponibilidades (
     id uuid primary key default gen_random_uuid(),
-    medico_id bigint not null references public.users(id) on delete cascade,
+    professional_id bigint not null references public.users(id) on delete cascade,
     data_hora timestamptz not null,
     ativo boolean not null default true,
-    unique (medico_id, data_hora)
+    unique (professional_id, data_hora)
 );
 
 create table if not exists public.triagens (
-    paciente_id bigint primary key references public.users(id) on delete cascade,
+    patient_id bigint primary key references public.users(id) on delete cascade,
     motivo_principal text not null,
     abordagem_preferida text not null,
     modalidade text not null,
@@ -105,7 +105,7 @@ begin
        'https://api.dicebear.com/9.x/personas/png?seed=DanielMoreira')
     on conflict do nothing;
 
-    insert into public.disponibilidades (medico_id, data_hora)
+    insert into public.disponibilidades (professional_id, data_hora)
     select u.id, ((now() at time zone 'America/Recife')::date + days.n + hours.h)
                        at time zone 'America/Recife'
     from public.users u
@@ -114,7 +114,7 @@ begin
     where u.role = 'medico'
       and u.email in ('livia@eclipsi.example', 'rafael@eclipsi.example', 'camila@eclipsi.example',
                       'mateus@eclipsi.example', 'helena@eclipsi.example', 'daniel@eclipsi.example')
-    on conflict (medico_id, data_hora) do nothing;
+    on conflict (professional_id, data_hora) do nothing;
 end
 $seed$;
 
