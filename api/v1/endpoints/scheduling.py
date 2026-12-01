@@ -37,12 +37,12 @@ def availability(professional_id):
         with conn.cursor() as cur:
             cur.execute(
                 """select s.id, s.data_hora from public.disponibilidades s
-                   join public.users u on u.id = s.professional_id
-                   where s.professional_id = %s and s.ativo and s.data_hora > now()
+                   join public.users u on u.id = s.medico_id
+                   where s.medico_id = %s and s.ativo and s.data_hora > now()
                      and u.role in ('medico', 'profissional')
                      and not exists (
                        select 1 from public.consultas c
-                       where c.medico_id = s.professional_id and c.data_hora = s.data_hora
+                       where c.medico_id = s.medico_id and c.data_hora = s.data_hora
                          and lower(c.status) is distinct from 'cancelada')
                    order by s.data_hora""",
                 (professional_id,),
@@ -69,9 +69,9 @@ def add_availability():
             if not has_role(cur, g.auth_user, "medico", "profissional"):
                 return problem("Acesso restrito a profissionais.", 403)
             cur.execute(
-                """insert into public.disponibilidades (professional_id, data_hora)
+                """insert into public.disponibilidades (medico_id, data_hora)
                    values (%s, %s)
-                   on conflict (professional_id, data_hora) do update set ativo = true
+                   on conflict (medico_id, data_hora) do update set ativo = true
                    returning id, data_hora""",
                 (int(g.auth_user_id), when),
             )
@@ -91,7 +91,7 @@ def remove_availability(slot_id: UUID):
                 return problem("Acesso restrito a profissionais.", 403)
             cur.execute(
                 """update public.disponibilidades set ativo = false
-                   where id = %s and professional_id = %s returning id""",
+                   where id = %s and medico_id = %s returning id""",
                 (str(slot_id), int(g.auth_user_id)),
             )
             if not cur.fetchone():
@@ -125,9 +125,9 @@ def save_triage():
                 return problem("Acesso restrito a pacientes.", 403)
             cur.execute(
                 """insert into public.triagens
-                     (patient_id, motivo_principal, abordagem_preferida, modalidade, urgencia, faixa_valor_max)
+                     (paciente_id, motivo_principal, abordagem_preferida, modalidade, urgencia, faixa_valor_max)
                    values (%s, %s, %s, %s, %s, %s)
-                   on conflict (patient_id) do update set
+                   on conflict (paciente_id) do update set
                      motivo_principal = excluded.motivo_principal,
                      abordagem_preferida = excluded.abordagem_preferida,
                      modalidade = excluded.modalidade, urgencia = excluded.urgencia,
@@ -176,7 +176,7 @@ def recommended():
                 return problem("Acesso restrito a pacientes.", 403)
             cur.execute(
                 """select motivo_principal, abordagem_preferida, modalidade, faixa_valor_max, urgencia
-                   from public.triagens where patient_id = %s""", (int(g.auth_user_id),),
+                   from public.triagens where paciente_id = %s""", (int(g.auth_user_id),),
             )
             triage = cur.fetchone()
             q = (request.args.get("q") or "").strip()[:100]
@@ -184,7 +184,7 @@ def recommended():
                 """select u.id, u.nome, u.especialidade, u.registro, u.uf, u.descricao, u.valor_hora, u.foto,
                           u.abordagem, u.modalidade,
                           exists(select 1 from public.disponibilidades s
-                            where s.professional_id = u.id and s.ativo
+                            where s.medico_id = u.id and s.ativo
                             and s.data_hora > now() and s.data_hora <= now() + interval '48 hours'
                             and not exists(select 1 from public.consultas c
                               where c.medico_id = u.id and c.data_hora = s.data_hora
