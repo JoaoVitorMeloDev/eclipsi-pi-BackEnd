@@ -198,10 +198,10 @@ def create_appointment():
             }), 403
         if strict:
             cur.execute(
-                """select professional_id, data_hora from public.disponibilidades
+                """select medico_id, data_hora from public.disponibilidades
                    where ativo and data_hora > now()
                      and ((%s::uuid is not null and id = %s::uuid)
-                          or (%s::uuid is null and professional_id = %s and data_hora = %s))
+                          or (%s::uuid is null and medico_id = %s and data_hora = %s))
                    for update""",
                 (slot_id, slot_id, slot_id, doctor_id, when),
             )
